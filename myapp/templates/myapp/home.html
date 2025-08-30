@@ -1,0 +1,179 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Constructor Supply Selection</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fa;
+      margin: 2rem auto;
+      max-width: 700px;
+      padding: 1rem;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #0048a4;
+    }
+    form {
+      background: white;
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+    .quantity-input {
+      width: 100px;
+      padding: 0.4rem;
+      margin-bottom: 1.5rem;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #0048a4;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background-color: #002d6a;
+    }
+    .current-selections {
+      margin-top: 2rem;
+      padding: 1rem;
+      background: #e0e7ff;
+      border-radius: 8px;
+    }
+    .current-selections h2 {
+      color: #003580;
+    }
+    /* Chart container style */
+    #chart-container {
+      margin-top: 3rem;
+      background: white;
+      padding: 1rem;
+      border-radius: 10px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+  </style>
+
+  <!-- Load Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h1>Select Supplies for Your Construction</h1>
+  
+    <!-- Download Excel Template Button -->
+    <form method="get" action="{% url 'download_excel_template' %}">
+      <button type="submit">Download Excel Template</button>
+    </form>
+  
+    <!-- Upload Completed Excel -->
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <label for="excel_file">Upload Completed Excel File:</label>
+      <input type="file" name="excel_file" accept=".xlsx" required>
+      <button type="submit" name="upload_excel">Upload</button>
+    </form>
+  
+    <!-- Manual Selection Form -->
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Submit Selections</button>
+    </form>
+  
+    <!-- Display Current Selections -->
+    {% if selection_dict %}
+      <div class="current-selections">
+        <h2>Your Current Selections</h2>
+        <ul>
+          {% for supply_id, qty in selection_dict.items %}
+            {% for supply in supplies %}
+              {% if supply.id == supply_id %}
+                <li><strong>{{ supply.name }}:</strong> {{ qty }}</li>
+              {% endif %}
+            {% endfor %}
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  
+    <!-- Chart Section -->
+    <div id="chart-container">
+      <h2>Pooled Orders Quantity & Price Chart</h2>
+      <canvas id="pooledChart" width="600" height="400"></canvas>
+    </div>
+
+    <a href="{% url 'logout' %}">Logout</a> | 
+    <a href="{% url 'admin:pooled-orders' %}" target="_blank" style="display: inline-block; margin-top: 20px;">
+      View Pooled Orders (Admin)
+    </a>
+
+    <!-- Chart.js script -->
+    <script>
+      const ctx = document.getElementById('pooledChart').getContext('2d');
+
+      // Data passed from Django view as JSON variables
+      const supplies = {{ supplies_json|safe }};
+      const quantities = {{ quantities_json|safe }};
+      const prices = {{ prices_json|safe }};
+
+      const pooledChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: supplies,
+          datasets: [
+            {
+              label: 'Quantity',
+              data: quantities,
+              backgroundColor: 'rgba(54, 162, 235, 0.5)',
+              yAxisID: 'y',
+            },
+            {
+              label: 'Price per Unit',
+              data: prices,
+              backgroundColor: 'rgba(255, 99, 132, 0.5)',
+              yAxisID: 'y1',
+            }
+          ],
+        },
+        options: {
+          responsive: true,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          scales: {
+            y: {
+              type: 'linear',
+              position: 'left',
+              title: { display: true, text: 'Quantity' },
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              title: { display: true, text: 'Price' },
+              grid: { drawOnChartArea: false },
+            }
+          }
+        }
+      });
+    </script>
+</body>
+</html>
+
+
+ 
